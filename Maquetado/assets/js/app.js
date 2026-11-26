@@ -3875,6 +3875,8 @@
         opcion.textContent = rol.nombre;
         selector.appendChild(opcion);
       });
+      var gerente = roles.find(function (rol) { return normalizar(rol.clave) === 'gerente'; });
+      if (gerente) selector.value = gerente.clave;
       selector.addEventListener('change', pintar);
       pintar();
     }
@@ -3931,6 +3933,142 @@
     });
   }
   initResumenAccesosGerente();
+
+  function initPanelGestionGerente() {
+    var metricas = document.getElementById('gerente-metricas');
+    var revisiones = document.getElementById('gerente-revisiones');
+    var totalRevisiones = document.getElementById('gerente-revision-total');
+    var resultados = document.getElementById('gerente-directorio-resultados');
+    var vacio = document.getElementById('gerente-directorio-vacio');
+    var busqueda = document.getElementById('gerente-busqueda');
+    if (!metricas || !revisiones || !resultados || !busqueda) return;
+
+    var filtroActivo = 'todos';
+    var modulos = MENU.filter(function (modulo) { return modulo.modulo && String(modulo.modulo) !== '0'; });
+    var categoriasSistema = { '1': true, '7': true, '9': true };
+
+    function elemento(tag, clase, texto) {
+      var nodo = document.createElement(tag);
+      if (clase) nodo.className = clase;
+      if (texto != null) nodo.textContent = texto;
+      return nodo;
+    }
+    function fechaDe(valor) {
+      return valor ? parsearFecha(valor) : null;
+    }
+    function renderizarMetricas(usuarios) {
+      var hoy = fechaActualSinHora();
+      var vigentes = usuarios.filter(function (usuario) {
+        var inicio = fechaDe(usuario.fecIni);
+        var fin = fechaDe(usuario.fecFin);
+        return String(usuario.estado).toLowerCase() !== 'false' && String(usuario.estado) !== '0' &&
+          (!inicio || inicio <= hoy) && (!fin || fin >= hoy);
+      }).length;
+      var perfiles = {};
+      usuarios.forEach(function (usuario) { perfiles[normalizar(usuario.rol)] = true; });
+      metricas.innerHTML = '';
+      [
+        ['Cuentas registradas', usuarios.length, 'Total de usuarios configurados'],
+        ['Vigentes hoy', vigentes, 'Estado y periodo de vigencia'],
+        ['Perfiles en uso', Object.keys(perfiles).filter(Boolean).length, 'Roles con al menos una cuenta'],
+        ['Módulos disponibles', modulos.length, 'Áreas configuradas en el menú']
+      ].forEach(function (dato) {
+        var tarjeta = elemento('article', 'gerente-metrica');
+        tarjeta.appendChild(elemento('span', 'gerente-metrica-label', dato[0]));
+        tarjeta.appendChild(elemento('strong', 'gerente-metrica-valor', String(dato[1])));
+        tarjeta.appendChild(elemento('small', '', dato[2]));
+        metricas.appendChild(tarjeta);
+      });
+    }
+    function renderizarRevisiones(datos) {
+      var hoy = fechaActualSinHora();
+      var limite = new Date(hoy.getTime());
+      limite.setDate(limite.getDate() + 30);
+      var pendientes = [];
+      datos.usuarios.forEach(function (usuario) {
+        var inicio = fechaDe(usuario.fecIni);
+        var fin = fechaDe(usuario.fecFin);
+        var estado = String(usuario.estado).toLowerCase();
+        var causas = [];
+        if (estado === 'false' || estado === '0') causas.push('Cuenta inactiva');
+        if (inicio && inicio > hoy) causas.push('Activación futura: ' + usuario.fecIni);
+        if (fin && fin < hoy) causas.push('Vigencia vencida: ' + usuario.fecFin);
+        else if (fin && fin <= limite) causas.push('Vence pronto: ' + usuario.fecFin);
+        if (!datos.mapaPersonas[usuario.idPersona]) causas.push('Perfil personal incompleto');
+        if (causas.length) pendientes.push({ usuario: usuario, causas: causas });
+      });
+      revisiones.innerHTML = '';
+      if (totalRevisiones) totalRevisiones.textContent = String(pendientes.length);
+      if (!pendientes.length) {
+        revisiones.appendChild(elemento('p', 'gerente-revision-vacia', 'No hay cuentas que requieran atención.'));
+        return;
+      }
+      pendientes.slice(0, 8).forEach(function (registro) {
+        var fila = elemento('article', 'gerente-revision-fila');
+        var identidad = elemento('div', '');
+        identidad.appendChild(elemento('strong', '', registro.usuario.usuario));
+        identidad.appendChild(elemento('small', '', registro.usuario.rol || 'Rol sin asignar'));
+        fila.appendChild(identidad);
+        fila.appendChild(elemento('p', 'gerente-revision-causa', registro.causas.join(' · ')));
+        revisiones.appendChild(fila);
+      });
+      if (pendientes.length > 8) revisiones.appendChild(elemento('p', 'tabla-pie', 'Y ' + (pendientes.length - 8) + ' más. Abre la gestión de usuarios para ver todas.'));
+    }
+    function enlaceModulo(modulo) {
+      var vista = (modulo.submenu || []).find(function (item) { return item.rutaPorRol && item.rutaPorRol.gerente; }) || (modulo.submenu || [])[0];
+      if (!vista) return '#';
+      return (vista.rutaPorRol && vista.rutaPorRol.gerente) || vista.ruta;
+    }
+    function pintarModulos() {
+      var consulta = normalizar(busqueda.value);
+      resultados.innerHTML = '';
+      var visibles = modulos.filter(function (modulo) {
+        var categoria = categoriasSistema[modulo.modulo] ? 'sistema' : (String(modulo.modulo) === '6' ? 'seguimiento' : 'operacion');
+        return (filtroActivo === 'todos' || filtroActivo === categoria) &&
+          normalizar(modulo.etiqueta + ' ' + (modulo.submenu || []).map(function (vista) { return vista.etiqueta; }).join(' ')).indexOf(consulta) !== -1;
+      });
+      visibles.forEach(function (modulo) {
+        var tarjeta = elemento('article', 'gerente-area');
+        var info = elemento('div', 'gerente-area-info');
+        info.appendChild(elemento('span', 'gerente-area-modulo', 'Módulo ' + modulo.modulo));
+        info.appendChild(elemento('h4', '', modulo.etiqueta.replace(/^\d+\.\s*/, '')));
+        info.appendChild(elemento('p', '', (modulo.submenu || []).length + ' secciones disponibles'));
+        tarjeta.appendChild(info);
+        var enlace = elemento('a', 'gerente-area-link', 'Abrir área');
+        enlace.href = enlaceModulo(modulo);
+        enlace.setAttribute('aria-label', 'Abrir ' + modulo.etiqueta.replace(/^\d+\.\s*/, ''));
+        enlace.appendChild(elemento('span', '', ' →'));
+        tarjeta.appendChild(enlace);
+        resultados.appendChild(tarjeta);
+      });
+      if (vacio) vacio.hidden = visibles.length !== 0;
+    }
+
+    var botones = document.querySelectorAll('[data-gerente-filtro]');
+    Array.prototype.forEach.call(botones, function (boton) {
+      boton.addEventListener('click', function () {
+        filtroActivo = boton.getAttribute('data-gerente-filtro') || 'todos';
+        Array.prototype.forEach.call(botones, function (otro) {
+          var seleccionado = otro === boton;
+          otro.setAttribute('aria-pressed', seleccionado ? 'true' : 'false');
+          otro.classList.toggle('gerente-filtro-activo', seleccionado);
+        });
+        pintarModulos();
+      });
+    });
+    busqueda.addEventListener('input', pintarModulos);
+    pintarModulos();
+    cargarDatos().then(function (datos) {
+      renderizarMetricas(datos.usuarios);
+      renderizarRevisiones(datos);
+    }).catch(function (error) {
+      console.error(error);
+      metricas.textContent = 'No se pudo leer el catálogo de usuarios. Abre el proyecto mediante un servidor local.';
+      revisiones.textContent = 'No se pudieron cargar las cuentas para revisión.';
+      if (totalRevisiones) totalRevisiones.textContent = '—';
+    });
+  }
+  initPanelGestionGerente();
 
   function initConsultaTareasRecinto() {
     var cuerpo = document.getElementById('tarea-resultados');

@@ -16,8 +16,8 @@
 <div class="topbar-izq">
 <button aria-expanded="false" aria-label="Abrir menú" class="hamburguesa" type="button">☰</button>
 <div class="tit">
-<h1>Dashboard general · semana 43</h1>
-<p>27/10/2026</p>
+<h1>Centro de gestión</h1>
+<p>Vista general de accesos y operación</p>
 </div>
 </div>
 <div class="usuario">
@@ -29,51 +29,88 @@
 <a class="salir" href="#" id="cerrar-sesion">Cerrar sesión</a>
 </div>
 </header>
-<main class="contenido">
+<main class="contenido gerente-dashboard">
+<section class="gerente-hero" aria-labelledby="gerente-titulo">
+<div>
+<p class="gerente-kicker">NUTRIZOO LT · CONTROL GENERAL</p>
+<h2 id="gerente-titulo">Centro de gestión</h2>
+<p class="gerente-hero-copy">Revisa cuentas, permisos y áreas operativas desde un solo lugar.</p>
+</div>
+<div class="gerente-hero-actions">
+<span class="gerente-demo-label">Datos de demostración</span>
+<a class="btn2" href="seguridad-usuarios.html">Gestionar usuarios</a>
+</div>
+</section>
+
+<div class="gerente-metricas" id="gerente-metricas" aria-live="polite">
+<p class="tabla-pie">Cargando el estado del sistema…</p>
+</div>
+
+<div class="gerente-prioridad-layout">
+<section class="card gerente-revision" aria-labelledby="gerente-revision-titulo">
+<div class="gerente-section-heading">
+<div>
+<h3 id="gerente-revision-titulo">Revisión prioritaria</h3>
+<p class="tabla-pie">Cuentas que conviene revisar por estado, vigencia o perfil incompleto.</p>
+</div>
+<span class="tag azul" id="gerente-revision-total">—</span>
+</div>
+<div id="gerente-revisiones" class="gerente-revisiones" aria-live="polite">
+<p class="tabla-pie">Cargando cuentas…</p>
+</div>
+<a class="gerente-link" href="seguridad-usuarios.html">Abrir gestión de usuarios <span aria-hidden="true">→</span></a>
+</section>
+
+<section class="card gerente-admin" aria-labelledby="gerente-admin-titulo">
+<div class="gerente-section-heading">
+<div>
+<h3 id="gerente-admin-titulo">Administración del sistema</h3>
+<p class="tabla-pie">Accesos directos para las tareas de gerente.</p>
+</div>
+</div>
+<a class="gerente-admin-link" href="seguridad-usuarios.html"><span class="gerente-admin-index">01</span><span><strong>Usuarios</strong><small>Altas, estado y vigencia</small></span><span aria-hidden="true">→</span></a>
+<a class="gerente-admin-link" href="seguridad-roles.html"><span class="gerente-admin-index">02</span><span><strong>Roles y permisos</strong><small>Revisar accesos por perfil</small></span><span aria-hidden="true">→</span></a>
+<a class="gerente-admin-link" href="seguridad-aplicaciones.html"><span class="gerente-admin-index">03</span><span><strong>Aplicaciones</strong><small>Catálogo de módulos</small></span><span aria-hidden="true">→</span></a>
+<a class="gerente-admin-link" href="personal-turnos.html"><span class="gerente-admin-index">04</span><span><strong>Personal y turnos</strong><small>Consulta de asignaciones</small></span><span aria-hidden="true">→</span></a>
+</section>
+</div>
+
+<section class="card gerente-directorio" aria-labelledby="gerente-directorio-titulo">
+<div class="gerente-directory-head">
+<div>
+<h3 id="gerente-directorio-titulo">Áreas del sistema</h3>
+<p class="tabla-pie">Abre los módulos o filtra por área y actividad.</p>
+</div>
+<div class="campo gerente-busqueda">
+<label for="gerente-busqueda">Buscar módulo</label>
+<input id="gerente-busqueda" type="search" placeholder="Nombre o función" autocomplete="off"/>
+</div>
+</div>
+<nav class="gerente-filtros" aria-label="Filtrar módulos del sistema">
+<button type="button" class="gerente-filtro-activo" data-gerente-filtro="todos" aria-pressed="true">Todos</button>
+<button type="button" data-gerente-filtro="sistema" aria-pressed="false">Sistema</button>
+<button type="button" data-gerente-filtro="operacion" aria-pressed="false">Operación</button>
+<button type="button" data-gerente-filtro="seguimiento" aria-pressed="false">Seguimiento</button>
+</nav>
+<div class="gerente-grid" id="gerente-directorio-resultados" aria-live="polite">
+<p class="tabla-pie">Cargando módulos…</p>
+</div>
+<p class="gerente-sin-resultados" id="gerente-directorio-vacio" hidden>No hay módulos que coincidan. Prueba con otro filtro.</p>
+</section>
+
 <section class="card gerente-accesos" aria-labelledby="titulo-accesos">
-<h3 id="titulo-accesos">Accesos del personal</h3>
-<p class="tabla-pie">Consulta rápida de módulos y permisos asignados a cada puesto.</p>
-<div class="campo gerente-filtro"><label for="gerente-filtro-rol">Filtrar por puesto</label><select id="gerente-filtro-rol"><option value="">Selecciona un puesto</option></select></div>
+<div class="gerente-section-heading">
+<div>
+<h3 id="titulo-accesos">Accesos por rol</h3>
+<p class="tabla-pie">Compara los módulos y permisos disponibles para cada perfil.</p>
+</div>
+<div class="campo gerente-filtro">
+<label for="gerente-filtro-rol">Rol</label>
+<select id="gerente-filtro-rol"><option value="">Selecciona un rol</option></select>
+</div>
+</div>
 <div class="gerente-modulos" id="gerente-modulos" aria-live="polite"><p class="tabla-pie">Cargando roles y permisos…</p></div>
 </section>
-<div class="kpis">
-<div class="kpi"><div class="n">3,842</div><div class="t">Kg de alimento consumidos (semana)</div></div>
-<div class="kpi"><div class="n">94.6 %</div><div class="t">Tasa de cumplimiento de dietas</div></div>
-<div class="kpi k3"><div class="n">89 %</div><div class="t">Estado de salud de la colección</div></div>
-<div class="kpi k2"><div class="n">7</div><div class="t">Alertas activas de recintos</div></div>
-</div>
-<div class="dos">
-<div class="card">
-<h3>Consumo semanal de alimento (kg / día)</h3>
-<div class="chart chart-barras"><div class="bar" style="height:58%"></div><div class="bar" style="height:72%"></div><div class="bar" style="height:64%"></div><div class="bar" style="height:91%"></div><div class="bar" style="height:70%"></div><div class="bar" style="height:83%"></div><div class="bar" style="height:76%"></div></div>
-<div class="leyenda">L 498 · M 620 · X 552 · J 782 · V 604 · S 716 · D 652 kg</div>
-</div>
-<div class="card">
-<h3>Cumplimiento de dietas por día (%)</h3>
-<div class="chart chart-barras"><div class="bar" style="background:#1F4E79;height:96%"></div><div class="bar" style="background:#1F4E79;height:93%"></div><div class="bar" style="background:#EF6C00;height:88%"></div><div class="bar" style="background:#1F4E79;height:97%"></div><div class="bar" style="background:#1F4E79;height:95%"></div><div class="bar" style="background:#C62828;height:82%"></div><div class="bar" style="background:#1F4E79;height:94%"></div></div>
-<div class="leyenda">Meta institucional: 95 %  ·  2 días bajo meta (X y S)</div>
-</div>
-</div>
-<div class="card">
-<h3>Estado de salud global de la colección faunística (67 ejemplares)</h3>
-<div style="margin-bottom:6px"><b style="font-size:10px;color:#2E7D32">Estables</b> <span style="font-size:9px;color:#6B7A88">55 ejemplares</span><div class="prog"><i style="width:82%"></i></div></div>
-<div style="margin-bottom:6px"><b style="font-size:10px;color:#1F4E79">En observación</b> <span style="font-size:9px;color:#6B7A88">8 ejemplares</span><div class="prog"><i class="a" style="width:12%"></i></div></div>
-<div style="margin-bottom:6px"><b style="font-size:10px;color:#EF6C00">En cuarentena</b> <span style="font-size:9px;color:#6B7A88">3 ejemplares</span><div class="prog"><i class="o" style="width:5%"></i></div></div>
-<div><b style="font-size:10px;color:#C62828">Estado crítico</b> <span style="font-size:9px;color:#6B7A88">1 ejemplar</span><div class="prog"><i class="r" style="width:3%"></i></div></div>
-</div>
-<div class="card">
-<h3>Alertas activas de recintos</h3>
-<div class="tabla-scroll"><table class="tabla">
-<thead>
-<tr><th>Recinto</th><th>Tipo</th><th>Detalle</th><th>Severidad</th></tr>
-</thead>
-<tr><td>Recinto 3</td><td>Inventario</td><td>Carne de res bajo el mínimo (18 kg vs. 80 kg)</td><td><span class="tag rojo">Crítica</span></td></tr>
-<tr><td>Recinto 12</td><td>Alimentación</td><td>Ración de 14:00 con 1 h 40 min de atraso</td><td><span class="tag naran">Alta</span></td></tr>
-<tr><td>Recinto 7</td><td>Salud</td><td>"Zola" (loro corona azul) en cuarentena por pasteleosis</td><td><span class="tag naran">Alta</span></td></tr>
-<tr><td>Recinto 4</td><td>Mantenimiento</td><td>Cerrojo de foso con desgaste — folio MTTO-117</td><td><span class="tag naran">Alta</span></td></tr>
-<tr><td>Bebederos N4</td><td>Mantenimiento</td><td>Bomba de agua con baja presión — folio MTTO-114</td><td><span class="tag azul">Informativa</span></td></tr>
-</table></div>
-</div>
 </main>
 </div>
 </div>
