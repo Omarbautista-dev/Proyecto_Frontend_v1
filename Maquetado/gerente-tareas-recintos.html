@@ -1,11 +1,20 @@
 <!DOCTYPE html>
 <html lang="es">
-<head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><title>Consulta de encargados y tareas por recinto · NutriZoo LT</title><link href="assets/css/estilos.css" rel="stylesheet"/></head>
+<head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><title>Actividad y tareas del personal · NutriZoo LT</title><link href="assets/css/estilos.css" rel="stylesheet"/></head>
 <body data-modulo="0" data-pantalla="gerente-tareas-recintos" data-requiere-sesion="" data-solo-rol="gerente">
 <div class="app-layout"><aside aria-label="Menú lateral" class="sidebar" id="sidebar"></aside><div aria-hidden="true" class="velo"></div><div class="main">
-<header class="topbar"><div class="topbar-izq"><button aria-expanded="false" aria-label="Abrir menú" class="hamburguesa" type="button">☰</button><div class="tit"><h1>Consulta de encargados y tareas por recinto</h1><p>Solo consulta · datos estáticos de demostración</p></div></div><div class="usuario"><div class="avatar" id="usuario-iniciales">—</div><div class="datos"><strong id="usuario-nombre">—</strong><span id="usuario-rol">—</span></div><a class="salir" href="#" id="cerrar-sesion">Cerrar sesión</a></div></header>
+<header class="topbar"><div class="topbar-izq"><button aria-expanded="false" aria-label="Abrir menú" class="hamburguesa" type="button">☰</button><div class="tit"><h1>Actividad y tareas del personal</h1><p>Consulta por rol y usuario · datos de demostración</p></div></div><div class="usuario"><div class="avatar" id="usuario-iniciales">—</div><div class="datos"><strong id="usuario-nombre">—</strong><span id="usuario-rol">—</span></div><a class="salir" href="#" id="cerrar-sesion">Cerrar sesión</a></div></header>
 <main class="contenido">
-<div class="msj av" role="note">Datos de demostración: las tareas de alimentación se distribuyen de forma equitativa entre el personal de Recinto de <code>mDatosPersonales.txt</code>. Esta asignación es ficticia; no hay tareas persistidas ni control de acceso de servidor y no debe usarse para decisiones operativas.</div>
+<div class="msj av" role="note">Datos de demostración: las actividades de ejemplo no son eventos reales ni un historial auditable. El sistema no cuenta con una base de datos compartida; usa los datos solo para revisar la vista y sus filtros.</div>
+<section class="card gerente-actividad" aria-labelledby="actividad-titulo">
+<div class="gerente-section-heading"><div><h3 id="actividad-titulo">Actividad de usuarios por rol</h3><p class="tabla-pie">Consulta actividades de ejemplo para cada integrante del perfil seleccionado.</p></div><span class="tag azul">Ejemplos</span></div>
+<div class="form-grid gerente-actividad-filtros">
+<div class="campo"><label for="actividad-rol">Rol</label><select id="actividad-rol"><option value="">Cargando roles…</option></select></div>
+<div class="campo"><label for="actividad-usuario">Usuario</label><select id="actividad-usuario"><option value="">Todos los usuarios</option></select></div>
+</div>
+<p class="tabla-pie" id="actividad-resumen" aria-live="polite">Cargando actividad de ejemplo…</p>
+<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Rol</th><th>Actividad de ejemplo</th><th>Estado</th></tr></thead><tbody id="actividad-resultados"><tr><td colspan="5">Cargando…</td></tr></tbody></table></div>
+</section>
 <section class="card"><h3>Pendientes por puesto</h3><div class="gerente-puestos" id="tarea-resumen-puestos" aria-live="polite"><p class="tabla-pie">Cargando puestos…</p></div></section>
 <section class="card"><h3>Filtros de consulta</h3><div class="form-grid">
 <div class="campo"><label for="tarea-recinto">Recinto</label><input id="tarea-recinto" type="search" placeholder="Número o nombre"/></div>

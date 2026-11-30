@@ -731,8 +731,15 @@ img, svg { display: block; }
 .gerente-area-link { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; color: var(--azul); font-size: 11px; font-weight: 700; text-decoration: none; }
 .gerente-sin-resultados { margin-top: 12px; color: var(--gris); font-size: 12px; }
 .gerente-dashboard .gerente-accesos { margin-top: 0; }
+.gerente-actividad-filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 800px; gap: 14px; margin: 14px 0 0; }
+.gerente-actividad .tabla-scroll { margin-top: 8px; }
+.gerente-actividad .tabla th, .gerente-actividad .tabla td { vertical-align: top; }
+.gerente-actividad-inline { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--borde); }
+.gerente-actividad-inline h4 { font-size: 13px; }
+.gerente-actividad-inline .tabla-scroll { max-height: 360px; margin-top: 8px; overflow: auto; }
+.gerente-actividad-inline .tabla { min-width: 720px; }
 @media (max-width: 850px) { .gerente-metricas { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gerente-prioridad-layout { grid-template-columns: 1fr; } }
-@media (max-width: 560px) { .gerente-hero, .gerente-directory-head { align-items: stretch; flex-direction: column; } .gerente-hero-actions { justify-content: flex-start; } .gerente-section-heading { flex-direction: column; } .gerente-revision-fila { align-items: flex-start; flex-direction: column; gap: 4px; } .gerente-revision-causa { text-align: left; } .gerente-metrica { padding: 12px; } .gerente-metrica-valor { font-size: 21px; } }
+@media (max-width: 560px) { .gerente-hero, .gerente-directory-head { align-items: stretch; flex-direction: column; } .gerente-hero-actions { justify-content: flex-start; } .gerente-section-heading { flex-direction: column; } .gerente-revision-fila { align-items: flex-start; flex-direction: column; gap: 4px; } .gerente-revision-causa { text-align: left; } .gerente-metrica { padding: 12px; } .gerente-metrica-valor { font-size: 21px; } .gerente-actividad-filtros { grid-template-columns: 1fr; } }
 .gerente-filtro { max-width: 360px; margin: 12px 0 16px; }
 .gerente-modulos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 10px; }
 .gerente-modulo { min-width: 0; padding: 12px; border: 1px solid var(--borde, #D8E0E8); border-radius: 8px; background: #fff; }

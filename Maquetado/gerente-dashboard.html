@@ -72,6 +72,7 @@
 <a class="gerente-admin-link" href="seguridad-roles.html"><span class="gerente-admin-index">02</span><span><strong>Roles y permisos</strong><small>Revisar accesos por perfil</small></span><span aria-hidden="true">→</span></a>
 <a class="gerente-admin-link" href="seguridad-aplicaciones.html"><span class="gerente-admin-index">03</span><span><strong>Aplicaciones</strong><small>Catálogo de módulos</small></span><span aria-hidden="true">→</span></a>
 <a class="gerente-admin-link" href="personal-turnos.html"><span class="gerente-admin-index">04</span><span><strong>Personal y turnos</strong><small>Consulta de asignaciones</small></span><span aria-hidden="true">→</span></a>
+<a class="gerente-admin-link" href="gerente-tareas-recintos.html"><span class="gerente-admin-index">05</span><span><strong>Actividad del personal</strong><small>Ejemplos filtrados por rol y usuario</small></span><span aria-hidden="true">→</span></a>
 </section>
 </div>
 
@@ -110,6 +111,16 @@
 </div>
 </div>
 <div class="gerente-modulos" id="gerente-modulos" aria-live="polite"><p class="tabla-pie">Cargando roles y permisos…</p></div>
+<a class="gerente-link" href="gerente-tareas-recintos.html">Consultar actividades de ejemplo por usuario <span aria-hidden="true">→</span></a>
+<div class="gerente-actividad-inline" aria-labelledby="actividad-titulo-dashboard">
+<div class="gerente-section-heading"><div><h4 id="actividad-titulo-dashboard">Actividad por usuario</h4><p class="tabla-pie">Ejemplos para revisar cada perfil; no son eventos reales.</p></div></div>
+<div class="form-grid gerente-actividad-filtros">
+<div class="campo"><label for="actividad-rol">Rol</label><select id="actividad-rol"><option value="">Cargando roles…</option></select></div>
+<div class="campo"><label for="actividad-usuario">Usuario</label><select id="actividad-usuario"><option value="">Todos los usuarios</option></select></div>
+</div>
+<p class="tabla-pie" id="actividad-resumen" aria-live="polite">Cargando actividad de ejemplo…</p>
+<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Rol</th><th>Actividad de ejemplo</th><th>Estado</th></tr></thead><tbody id="actividad-resultados"><tr><td colspan="5">Cargando…</td></tr></tbody></table></div>
+</div>
 </section>
 </main>
 </div>

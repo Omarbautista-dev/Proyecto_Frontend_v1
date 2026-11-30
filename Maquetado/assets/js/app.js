@@ -974,7 +974,7 @@
       submenu: [
         { etiqueta: '9.1 Asignación de personal', ruta: 'personal-turnos.html' },
         { etiqueta: '9.2 Horario general', ruta: 'personal-turnos.html#horario', titulo: '9.2 Horario general de turnos' },
-        { etiqueta: '9.3 Encargados y tareas por recinto', ruta: 'gerente-tareas-recintos.html', titulo: '9.3 Encargados y tareas por recinto', soloRol: 'gerente' }
+        { etiqueta: '9.3 Actividad del personal', ruta: 'gerente-tareas-recintos.html', titulo: '9.3 Actividad y tareas del personal', soloRol: 'gerente' }
       ]
     },
     {
@@ -4069,6 +4069,134 @@
     });
   }
   initPanelGestionGerente();
+
+  function initActividadDemoGerente() {
+    var selectorRol = document.getElementById('actividad-rol');
+    var selectorUsuario = document.getElementById('actividad-usuario');
+    var cuerpo = document.getElementById('actividad-resultados');
+    var resumen = document.getElementById('actividad-resumen');
+    if (!selectorRol || !selectorUsuario || !cuerpo || !resumen) return;
+
+    var ejemplos = {
+      gerente: [
+        { hora: '08:15', actividad: 'Revisión de cuentas y vigencias', estado: 'Completada' },
+        { hora: '10:40', actividad: 'Consulta de permisos por rol', estado: 'Completada' },
+        { hora: '13:20', actividad: 'Revisión de reporte de inventario', estado: 'En curso' }
+      ],
+      veterinario: [
+        { hora: '08:30', actividad: 'Revisión de expediente clínico', estado: 'Completada' },
+        { hora: '11:10', actividad: 'Registro de valoración veterinaria', estado: 'Completada' },
+        { hora: '14:00', actividad: 'Revisión de tratamiento y receta', estado: 'Pendiente' }
+      ],
+      recinto: [
+        { hora: '07:50', actividad: 'Registro de alimentación · Recinto 3', estado: 'Completada' },
+        { hora: '09:15', actividad: 'Registro de limpieza · Recinto 3', estado: 'Completada' },
+        { hora: '11:20', actividad: 'Reporte de incidencia · Recinto 4', estado: 'En revisión' }
+      ],
+      mantenimiento: [
+        { hora: '08:05', actividad: 'Revisión de solicitud de mantenimiento', estado: 'Completada' },
+        { hora: '10:25', actividad: 'Inspección preventiva de equipo', estado: 'En curso' },
+        { hora: '13:45', actividad: 'Actualización de reparación', estado: 'Pendiente' }
+      ]
+    };
+    var usuarios = [];
+    var roles = [];
+    var datosUsuarios;
+
+    function nombreUsuario(usuario, datos) {
+      var persona = datos.mapaPersonas[usuario.idPersona];
+      var nombre = persona ? nombreCompletoDe(persona) : '';
+      return nombre || usuario.usuario;
+    }
+    function usuariosFiltrados() {
+      return usuarios.filter(function (usuario) {
+        return !selectorRol.value || claveRol(usuario.rol) === selectorRol.value;
+      });
+    }
+    function opcionesUsuarios() {
+      var anterior = selectorUsuario.value;
+      selectorUsuario.innerHTML = '';
+      var todos = document.createElement('option');
+      todos.value = '';
+      todos.textContent = 'Todos los usuarios del rol';
+      selectorUsuario.appendChild(todos);
+      usuariosFiltrados().forEach(function (usuario) {
+        var opcion = document.createElement('option');
+        opcion.value = usuario.usuario;
+        opcion.textContent = nombreUsuario(usuario, datosUsuarios) + ' · ' + usuario.usuario;
+        selectorUsuario.appendChild(opcion);
+      });
+      if (Array.prototype.some.call(selectorUsuario.options, function (opcion) { return opcion.value === anterior; })) selectorUsuario.value = anterior;
+    }
+    function pintar() {
+      var seleccionados = usuariosFiltrados().filter(function (usuario) {
+        return !selectorUsuario.value || usuario.usuario === selectorUsuario.value;
+      });
+      cuerpo.innerHTML = '';
+      var registros = [];
+      seleccionados.forEach(function (usuario) {
+        (ejemplos[claveRol(usuario.rol)] || []).forEach(function (ejemplo) {
+          registros.push({ usuario: usuario, ejemplo: ejemplo });
+        });
+      });
+      registros.forEach(function (registro) {
+        var fila = document.createElement('tr');
+        [
+          '27/10/2026 · ' + registro.ejemplo.hora,
+          nombreUsuario(registro.usuario, datosUsuarios) + ' · ' + registro.usuario.usuario,
+          registro.usuario.rol,
+          registro.ejemplo.actividad,
+          registro.ejemplo.estado
+        ].forEach(function (valor) {
+          var celda = document.createElement('td');
+          celda.textContent = valor || 'No registrado';
+          fila.appendChild(celda);
+        });
+        cuerpo.appendChild(fila);
+      });
+      resumen.textContent = registros.length + ' actividad(es) de ejemplo para ' + seleccionados.length + ' usuario(s). No son eventos reales.';
+      if (!registros.length) {
+        var vacia = document.createElement('tr');
+        var celdaVacia = document.createElement('td');
+        celdaVacia.colSpan = 5;
+        celdaVacia.textContent = 'No hay actividades de ejemplo para esta selección.';
+        vacia.appendChild(celdaVacia);
+        cuerpo.appendChild(vacia);
+      }
+    }
+
+    cargarDatos().then(function (datos) {
+      datosUsuarios = datos;
+      usuarios = datos.usuarios.filter(function (usuario) { return !!ejemplos[claveRol(usuario.rol)]; });
+      var rolesUnicos = {};
+      usuarios.forEach(function (usuario) {
+        var clave = claveRol(usuario.rol);
+        if (!rolesUnicos[clave]) rolesUnicos[clave] = usuario.rol;
+      });
+      roles = Object.keys(rolesUnicos).sort(function (a, b) { return rolesUnicos[a].localeCompare(rolesUnicos[b], 'es'); });
+      selectorRol.innerHTML = '';
+      var todosRoles = document.createElement('option');
+      todosRoles.value = '';
+      todosRoles.textContent = 'Todos los roles';
+      selectorRol.appendChild(todosRoles);
+      roles.forEach(function (clave) {
+        var opcion = document.createElement('option');
+        opcion.value = clave;
+        opcion.textContent = rolesUnicos[clave];
+        selectorRol.appendChild(opcion);
+      });
+      if (roles.indexOf('recinto') !== -1) selectorRol.value = 'recinto';
+      opcionesUsuarios();
+      pintar();
+      selectorRol.addEventListener('change', function () { opcionesUsuarios(); pintar(); });
+      selectorUsuario.addEventListener('change', pintar);
+    }).catch(function (error) {
+      console.error(error);
+      resumen.textContent = 'No se pudieron cargar los usuarios de ejemplo. Abre el proyecto desde un servidor local.';
+      cuerpo.innerHTML = '<tr><td colspan="5">No se pudieron cargar los usuarios.</td></tr>';
+    });
+  }
+  initActividadDemoGerente();
 
   function initConsultaTareasRecinto() {
     var cuerpo = document.getElementById('tarea-resultados');
