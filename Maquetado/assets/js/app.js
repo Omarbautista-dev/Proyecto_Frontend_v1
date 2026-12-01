@@ -650,6 +650,28 @@
     return 'P' + nuevo;
   }
 
+  function persistirEstadoUsuario(login, estado) {
+    if (typeof fetch !== 'function') return Promise.resolve(false);
+
+    return fetch('/api/usuarios/estado', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ usuario: login, estado: String(estado) })
+    }).then(function (respuesta) {
+      if (!respuesta.ok) return false;
+      promesaDatos = null;
+      return true;
+    }).catch(function () {
+      return false;
+    });
+  }
+
+  function desactivarCuentaFueraDeVigencia(usuario) {
+    usuario.estado = 'false';
+    guardarCambioUsuario(usuario.usuario, { estado: 'false' });
+    return persistirEstadoUsuario(usuario.usuario, 'false');
+  }
+
   function validarVigencia(usuario) {
     var hoy = fechaActualSinHora();
     var fechaIni = parsearFecha(usuario.fecIni);
@@ -661,14 +683,21 @@
         return { ok: false, mensaje: 'Cuenta desactivada, póngase en contacto con el administrador' };
       }
       /* Estado true pero la fecha del servidor es inferior a FecIni:
-         la cuenta existe, todavía no entra en su vigencia. */
-      return { ok: false, mensaje: 'Cuenta pendiente de activar. Contacta al administrador.' };
+         la cuenta aún no entra en su vigencia; se desactiva en respaldo y en el archivo. */
+      return {
+        ok: false,
+        mensaje: 'Cuenta pendiente de activar. Contacta al administrador.',
+        promesa: desactivarCuentaFueraDeVigencia(usuario)
+      };
     }
 
     if (fechaFin && hoy > fechaFin) {
       if (cuentaActiva) {
-        guardarCambioUsuario(usuario.usuario, { estado: 'false' });
-        return { ok: false, mensaje: 'Cuenta caducada. Contacta al administrador.' };
+        return {
+          ok: false,
+          mensaje: 'Cuenta caducada. Contacta al administrador.',
+          promesa: desactivarCuentaFueraDeVigencia(usuario)
+        };
       }
       return { ok: false, mensaje: 'Cuenta caducada. Contacta al administrador.' };
     }
@@ -1470,9 +1499,10 @@
         /* 7. Estado de la cuenta y vigencia (FecIni / FecFin) */
         var vigencia = validarVigencia(encontrado);
         if (!vigencia.ok) {
-          mostrarError(vigencia.mensaje);
-          campoContrasena.focus();
-          return;
+          return Promise.resolve(vigencia.promesa).then(function () {
+            mostrarError(vigencia.mensaje);
+            campoContrasena.focus();
+          });
         }
 
         var persona = datos.mapaPersonas[encontrado.idPersona];
