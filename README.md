@@ -8,6 +8,17 @@ administración nutricional del Zoológico de La Trinitaria.
 El proyecto lee los `.txt` con `fetch`, por lo que **no funciona abriendo los
 archivos con `file://`**: necesita un servidor HTTP local.
 
+Para que los intentos de inicio de sesión fuera de vigencia actualicen el campo
+`estado` y los cambios de contraseña actualicen `contrasena` directamente en
+`Maquetado/mUsuarios.txt`, usa el servidor Node incluido:
+
+```bash
+node server.js
+```
+
+También puedes abrirlo con un servidor estático puro (en ese modo el cambio de
+estado y el cambio de contraseña sólo se guardan en `localStorage`):
+
 ```bash
 cd Maquetado
 python3 -m http.server 8000

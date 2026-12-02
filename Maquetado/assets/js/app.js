@@ -650,6 +650,81 @@
     return 'P' + nuevo;
   }
 
+  function persistirEstadoUsuario(login, estado) {
+    if (typeof fetch !== 'function') return Promise.resolve(false);
+
+    return fetch('/api/usuarios/estado', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ usuario: login, estado: String(estado) })
+    }).then(function (respuesta) {
+      if (!respuesta.ok) return false;
+      promesaDatos = null;
+      return true;
+    }).catch(function () {
+      return false;
+    });
+  }
+
+  function persistirPasswordUsuario(login, anterior, nueva, repetir) {
+    if (typeof fetch !== 'function') {
+      return Promise.resolve({ ok: true, persistidoEnArchivo: false, fallback: true });
+    }
+
+    return fetch('/api/usuarios/password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        usuario: login,
+        passwordAnterior: anterior,
+        passwordNuevo: nueva,
+        repetirPassword: repetir
+      })
+    }).then(function (respuesta) {
+      var contentType = (respuesta.headers && typeof respuesta.headers.get === 'function'
+        ? respuesta.headers.get('content-type')
+        : '') || '';
+      var esJson = contentType.toLowerCase().indexOf('application/json') !== -1;
+
+      if (!esJson) {
+        return { ok: true, persistidoEnArchivo: false, fallback: true };
+      }
+
+      return respuesta.json().then(function (data) {
+        if (respuesta.ok && data && data.ok !== false) {
+          promesaDatos = null;
+          return { ok: true, persistidoEnArchivo: true, fallback: false, data: data };
+        }
+        promesaDatos = null;
+        return {
+          ok: false,
+          rechazadoServidor: true,
+          status: respuesta.status,
+          error: (data && data.error) || 'Cambio de Password Inconcluso, póngase en contacto con el administrador o reinténtelo'
+        };
+      }, function () {
+        if (respuesta.ok) {
+          return { ok: true, persistidoEnArchivo: false, fallback: true };
+        }
+        promesaDatos = null;
+        return {
+          ok: false,
+          rechazadoServidor: true,
+          status: respuesta.status,
+          error: 'Cambio de Password Inconcluso, póngase en contacto con el administrador o reinténtelo'
+        };
+      });
+    }).catch(function () {
+      return { ok: true, persistidoEnArchivo: false, fallback: true };
+    });
+  }
+
+  function desactivarCuentaFueraDeVigencia(usuario) {
+    usuario.estado = 'false';
+    guardarCambioUsuario(usuario.usuario, { estado: 'false' });
+    return persistirEstadoUsuario(usuario.usuario, 'false');
+  }
+
   function validarVigencia(usuario) {
     var hoy = fechaActualSinHora();
     var fechaIni = parsearFecha(usuario.fecIni);
@@ -661,14 +736,21 @@
         return { ok: false, mensaje: 'Cuenta desactivada, póngase en contacto con el administrador' };
       }
       /* Estado true pero la fecha del servidor es inferior a FecIni:
-         la cuenta existe, todavía no entra en su vigencia. */
-      return { ok: false, mensaje: 'Cuenta pendiente de activar. Contacta al administrador.' };
+         la cuenta aún no entra en su vigencia; se desactiva en respaldo y en el archivo. */
+      return {
+        ok: false,
+        mensaje: 'Cuenta pendiente de activar. Contacta al administrador.',
+        promesa: desactivarCuentaFueraDeVigencia(usuario)
+      };
     }
 
     if (fechaFin && hoy > fechaFin) {
       if (cuentaActiva) {
-        guardarCambioUsuario(usuario.usuario, { estado: 'false' });
-        return { ok: false, mensaje: 'Cuenta caducada. Contacta al administrador.' };
+        return {
+          ok: false,
+          mensaje: 'Cuenta caducada. Contacta al administrador.',
+          promesa: desactivarCuentaFueraDeVigencia(usuario)
+        };
       }
       return { ok: false, mensaje: 'Cuenta caducada. Contacta al administrador.' };
     }
@@ -1470,9 +1552,10 @@
         /* 7. Estado de la cuenta y vigencia (FecIni / FecFin) */
         var vigencia = validarVigencia(encontrado);
         if (!vigencia.ok) {
-          mostrarError(vigencia.mensaje);
-          campoContrasena.focus();
-          return;
+          return Promise.resolve(vigencia.promesa).then(function () {
+            mostrarError(vigencia.mensaje);
+            campoContrasena.focus();
+          });
         }
 
         var persona = datos.mapaPersonas[encontrado.idPersona];
@@ -1651,6 +1734,8 @@
 
     if (!campoAnterior || !campoNueva || !campoRepetir || !botonAceptar || !botonCancelar) return;
 
+    var enviando = false;
+
     function mostrarMsg(texto, tipo) {
       if (!cajaMsg) {
         toast(texto, tipo === 'ok' ? 'info' : 'error');
@@ -1694,13 +1779,31 @@
       });
     }
 
+    function restaurarMascaras() {
+      Array.prototype.forEach.call(form.querySelectorAll('.ver-clave'), function (boton) {
+        var input = document.getElementById(boton.getAttribute('data-campo'));
+        if (input) input.type = 'password';
+        boton.textContent = 'Ver';
+        boton.setAttribute('aria-pressed', 'false');
+        boton.setAttribute('aria-label', 'Mostrar contraseña');
+      });
+    }
+
+    function limpiarCampos() {
+      form.reset();
+      campoAnterior.value = '';
+      campoNueva.value = '';
+      campoRepetir.value = '';
+      restaurarMascaras();
+    }
+
     function actualizarBoton() {
       var completo = campoAnterior.value.trim() !== '' &&
         campoNueva.value.trim() !== '' &&
         campoRepetir.value.trim() !== '';
 
-      /* El botón Aceptar permanece inactivo sin la información de las tres áreas */
-      botonAceptar.disabled = !completo;
+      /* El botón Aceptar permanece inactivo sin la información de las tres áreas o mientras procesa */
+      botonAceptar.disabled = enviando || !completo;
     }
 
     Array.prototype.forEach.call(form.querySelectorAll('.ver-clave'), function (boton) {
@@ -1730,6 +1833,8 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
 
+      if (enviando) return;
+
       var sesion = leerSesion();
       if (!sesion.usuario) {
         window.location.replace('login.html');
@@ -1744,6 +1849,9 @@
         mostrarMsg('El botón Aceptar permanece inactivo: se requiere información en las tres áreas de captura (PassWord Anterior, PassWord Nuevo y Repetir PassWord Nuevo).', 'av');
         return;
       }
+
+      enviando = true;
+      actualizarBoton();
 
       cargarDatos().then(function (datos) {
         var actual = null;
@@ -1816,24 +1924,36 @@
         }
 
         /* Aceptar: se actualiza únicamente el registro del usuario en sesión */
-        guardarCambioUsuario(actual.usuario, { contrasena: nueva });
+        return persistirPasswordUsuario(actual.usuario, anterior, nueva, repetir).then(function (resultado) {
+          if (!resultado || !resultado.ok) {
+            mostrarMsg('Cambio de Password Inconcluso, póngase en contacto con el administrador o reinténtelo', 'er');
+            toast('Cambio de Password inconcluso: revisa los detalles indicados.', 'error');
+            return;
+          }
 
-        mostrarMsg('Cambio de Password concluido', 'ok');
-        toast('Cambio de Password concluido.');
+          guardarCambioUsuario(actual.usuario, { contrasena: nueva });
+          promesaDatos = null;
 
-        form.reset();
-        limpiarErroresCampo();
-        actualizarBoton();
-        campoAnterior.focus();
+          mostrarMsg('Cambio de Password concluido', 'ok');
+          toast('Cambio de Password concluido.');
+
+          limpiarCampos();
+          limpiarErroresCampo();
+          campoAnterior.focus();
+        });
       }).catch(function (error) {
         console.error(error);
         mostrarMsg('No se pudo leer mUsuarios.txt. Abre el proyecto con un servidor local (Live Server o "python -m http.server") e inténtalo de nuevo.', 'er');
+      }).then(function () {
+        enviando = false;
+        actualizarBoton();
       });
     });
 
     botonCancelar.addEventListener('click', function () {
+      if (enviando) return;
       /* Cancelar: limpia las tres áreas de captura como recién accedido al módulo */
-      form.reset();
+      limpiarCampos();
       ocultarMsg();
       limpiarErroresCampo();
       actualizarBoton();
