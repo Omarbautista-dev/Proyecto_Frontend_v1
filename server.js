@@ -61,8 +61,8 @@ function leerCuerpoJson(req) {
         terminado = true;
         const error = new Error('Cuerpo demasiado grande.');
         error.statusCode = 413;
+        req.pause();
         reject(error);
-        req.destroy();
         return;
       }
       chunks.push(chunk);
@@ -123,8 +123,122 @@ function validarPayloadEstado(body) {
   return { ok: true, usuario, estado: 'false' };
 }
 
+function encolarEscritura(operacion) {
+  const siguiente = colaEscritura.then(operacion, operacion);
+  colaEscritura = siguiente.catch(() => {});
+  return siguiente;
+}
+
+async function escribirUsuariosAtomico(nuevoContenido, mode) {
+  const tmpPath = path.join(
+    ROOT_DIR,
+    `.mUsuarios.tmp-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`
+  );
+
+  try {
+    await fs.promises.writeFile(tmpPath, nuevoContenido, { encoding: 'utf8', mode });
+    await fs.promises.rename(tmpPath, USUARIOS_PATH);
+  } catch (err) {
+    await fs.promises.unlink(tmpPath).catch(() => {});
+    throw err;
+  }
+}
+
+function validarPasswordServidor(valor) {
+  if (typeof valor !== 'string') {
+    return { ok: false, error: 'El PassWord debe ser una cadena de texto.' };
+  }
+  if (valor.length !== 16) {
+    return {
+      ok: false,
+      error: `Longitud: debe tener mínima y máxima de 16 caracteres (se capturaron ${valor.length}).`
+    };
+  }
+  if (!/^[A-Z]/.test(valor)) {
+    return { ok: false, error: 'Debe comenzar con una letra mayúscula (A-Z), sin incluir Ñ.' };
+  }
+  if (!/^[A-Z][a-z]{2}/.test(valor)) {
+    return { ok: false, error: 'Debe continuar con 2 letras minúsculas (a-z), sin incluir ñ.' };
+  }
+  if (!/^[A-Z][a-z]{2}\d{2}/.test(valor)) {
+    return { ok: false, error: 'Debe continuar con 2 dígitos entre el cero y el nueve (0-9).' };
+  }
+  if (!/^[A-Z][a-z]{2}\d{2}[A-Za-z]{3}/.test(valor)) {
+    return { ok: false, error: 'Debe continuar con 3 letras mayúsculas y/o minúsculas (a-z, A-Z), sin incluir ñ/Ñ.' };
+  }
+  if (!/^[A-Z][a-z]{2}\d{2}[A-Za-z]{3}\d{2}/.test(valor)) {
+    return { ok: false, error: 'Debe continuar con 2 dígitos entre el cero y el nueve (0-9).' };
+  }
+  if (!/^[A-Z][a-z]{2}\d{2}[A-Za-z]{3}\d{2}[A-Za-z]{3}/.test(valor)) {
+    return { ok: false, error: 'Debe continuar con 3 letras mayúsculas y/o minúsculas (a-z, A-Z), sin incluir ñ/Ñ.' };
+  }
+  if (!/^[A-Z][a-z]{2}\d{2}[A-Za-z]{3}\d{2}[A-Za-z]{3}\d{2}/.test(valor)) {
+    return { ok: false, error: 'Debe continuar con 2 dígitos entre el cero y el nueve (0-9).' };
+  }
+  if (!/^[A-Za-z0-9+.*$@;%]+$/.test(valor)) {
+    return {
+      ok: false,
+      error: 'Solo se permiten letras, dígitos y los caracteres especiales: + . * $ @ ; % (sin espacios ni ñ/Ñ).'
+    };
+  }
+  if (!/[+.*$@;%]/.test(valor)) {
+    return {
+      ok: false,
+      error: 'Debe contener al menos uno de los caracteres especiales: + . * $ @ ; %.'
+    };
+  }
+  return { ok: true };
+}
+
+function validarPayloadPassword(body) {
+  if (typeof body.usuario !== 'string') {
+    return { ok: false, error: 'El campo "usuario" es obligatorio.' };
+  }
+
+  const usuario = body.usuario.trim();
+  if (!usuario || usuario.length > 100 || /[|\r\n\0]/.test(usuario)) {
+    return { ok: false, error: 'El campo "usuario" contiene caracteres inválidos.' };
+  }
+
+  const campos = [
+    ['passwordAnterior', body.passwordAnterior],
+    ['passwordNuevo', body.passwordNuevo],
+    ['repetirPassword', body.repetirPassword]
+  ];
+
+  for (const [nombre, valor] of campos) {
+    if (typeof valor !== 'string' || !valor) {
+      return { ok: false, error: `El campo "${nombre}" es obligatorio.` };
+    }
+    if (valor.length > 200 || /[|\r\n\0]/.test(valor)) {
+      return { ok: false, error: `El campo "${nombre}" contiene caracteres inválidos.` };
+    }
+  }
+
+  const reglaNueva = validarPasswordServidor(body.passwordNuevo);
+  if (!reglaNueva.ok) {
+    return { ok: false, error: `Formato inválido en "passwordNuevo": ${reglaNueva.error}` };
+  }
+
+  if (body.passwordNuevo === body.passwordAnterior) {
+    return { ok: false, error: 'El PassWord Nuevo debe ser distinto al PassWord anterior.' };
+  }
+
+  if (body.passwordNuevo !== body.repetirPassword) {
+    return { ok: false, error: 'Repetir PassWord Nuevo no coincide con el PassWord Nuevo.' };
+  }
+
+  return {
+    ok: true,
+    usuario,
+    passwordAnterior: body.passwordAnterior,
+    passwordNuevo: body.passwordNuevo,
+    repetirPassword: body.repetirPassword
+  };
+}
+
 function actualizarEstadoEnArchivo(usuario, nuevoEstado) {
-  const operacion = async () => {
+  return encolarEscritura(async () => {
     const stat = await fs.promises.stat(USUARIOS_PATH);
     const contenido = await fs.promises.readFile(USUARIOS_PATH, 'utf8');
     const eol = contenido.includes('\r\n') ? '\r\n' : '\n';
@@ -162,27 +276,74 @@ function actualizarEstadoEnArchivo(usuario, nuevoEstado) {
     }
 
     if (actualizado) {
-      const nuevoContenido = nuevasLineas.join(eol);
-      const tmpPath = path.join(
-        ROOT_DIR,
-        `.mUsuarios.tmp-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`
-      );
-
-      try {
-        await fs.promises.writeFile(tmpPath, nuevoContenido, { encoding: 'utf8', mode: stat.mode });
-        await fs.promises.rename(tmpPath, USUARIOS_PATH);
-      } catch (err) {
-        await fs.promises.unlink(tmpPath).catch(() => {});
-        throw err;
-      }
+      await escribirUsuariosAtomico(nuevasLineas.join(eol), stat.mode);
     }
 
     return { encontrado: true, actualizado };
-  };
+  });
+}
 
-  const siguiente = colaEscritura.then(operacion, operacion);
-  colaEscritura = siguiente.catch(() => {});
-  return siguiente;
+function actualizarPasswordEnArchivo(usuario, passwordAnterior, passwordNuevo, repetirPassword) {
+  return encolarEscritura(async () => {
+    const reglaNueva = validarPasswordServidor(passwordNuevo);
+    if (!reglaNueva.ok) {
+      return { ok: false, statusCode: 400, error: `Formato inválido en "passwordNuevo": ${reglaNueva.error}` };
+    }
+
+    const stat = await fs.promises.stat(USUARIOS_PATH);
+    const contenido = await fs.promises.readFile(USUARIOS_PATH, 'utf8');
+    const eol = contenido.includes('\r\n') ? '\r\n' : '\n';
+    const lineas = contenido.split(/\r?\n/);
+
+    let indiceUsuario = -1;
+    let partesUsuario = null;
+    let duplicadoEnOtro = false;
+
+    for (let i = 0; i < lineas.length; i += 1) {
+      const limpia = lineas[i].trim();
+      if (!limpia || limpia.startsWith('#')) continue;
+
+      const partes = lineas[i].split('|');
+      if (partes.length < 4) continue;
+
+      const loginLinea = partes[0].trim();
+      const claveLinea = partes[1].trim();
+
+      if (loginLinea === usuario) {
+        indiceUsuario = i;
+        partesUsuario = partes;
+      } else if (claveLinea === passwordNuevo) {
+        duplicadoEnOtro = true;
+      }
+    }
+
+    if (indiceUsuario === -1) {
+      return { ok: false, statusCode: 404, error: 'Usuario no encontrado.' };
+    }
+
+    const passwordActual = partesUsuario[1].trim();
+    if (passwordActual !== passwordAnterior) {
+      return { ok: false, statusCode: 400, error: 'El PassWord Anterior no coincide con el registrado.' };
+    }
+
+    if (passwordNuevo === passwordAnterior || passwordNuevo === passwordActual) {
+      return { ok: false, statusCode: 400, error: 'El PassWord Nuevo debe ser distinto al PassWord anterior.' };
+    }
+
+    if (passwordNuevo !== repetirPassword) {
+      return { ok: false, statusCode: 400, error: 'Repetir PassWord Nuevo no coincide con el PassWord Nuevo.' };
+    }
+
+    if (duplicadoEnOtro) {
+      return { ok: false, statusCode: 409, error: 'El PassWord Nuevo ya está registrado en otro usuario.' };
+    }
+
+    partesUsuario[1] = passwordNuevo;
+    lineas[indiceUsuario] = partesUsuario.join('|');
+    await escribirUsuariosAtomico(lineas.join(eol), stat.mode);
+
+    return { ok: true, usuario };
+  });
 }
 
 async function resolverRutaSegura(pathname) {
@@ -264,7 +425,8 @@ async function manejarPeticion(req, res) {
     try {
       body = await leerCuerpoJson(req);
     } catch (err) {
-      enviarJson(res, err.statusCode || 400, { ok: false, error: err.message || 'Solicitud inválida.' });
+      const headers = err.statusCode === 413 ? { Connection: 'close' } : undefined;
+      enviarJson(res, err.statusCode || 400, { ok: false, error: err.message || 'Solicitud inválida.' }, headers);
       return;
     }
 
@@ -289,6 +451,50 @@ async function manejarPeticion(req, res) {
       });
     } catch (err) {
       console.error('Error al actualizar mUsuarios.txt:', err);
+      enviarJson(res, 500, { ok: false, error: 'Error interno al actualizar el archivo de usuarios.' });
+    }
+    return;
+  }
+
+  if (pathname === '/api/usuarios/password') {
+    if (req.method !== 'POST') {
+      enviarJson(res, 405, { ok: false, error: 'Método no permitido.' }, { Allow: 'POST' });
+      return;
+    }
+
+    let body;
+    try {
+      body = await leerCuerpoJson(req);
+    } catch (err) {
+      const headers = err.statusCode === 413 ? { Connection: 'close' } : undefined;
+      enviarJson(res, err.statusCode || 400, { ok: false, error: err.message || 'Solicitud inválida.' }, headers);
+      return;
+    }
+
+    const validacion = validarPayloadPassword(body);
+    if (!validacion.ok) {
+      enviarJson(res, 400, { ok: false, error: validacion.error });
+      return;
+    }
+
+    try {
+      const resultado = await actualizarPasswordEnArchivo(
+        validacion.usuario,
+        validacion.passwordAnterior,
+        validacion.passwordNuevo,
+        validacion.repetirPassword
+      );
+      if (!resultado.ok) {
+        enviarJson(res, resultado.statusCode || 400, { ok: false, error: resultado.error });
+        return;
+      }
+
+      enviarJson(res, 200, {
+        ok: true,
+        usuario: resultado.usuario
+      });
+    } catch (err) {
+      console.error('Error al actualizar contraseña en mUsuarios.txt:', err);
       enviarJson(res, 500, { ok: false, error: 'Error interno al actualizar el archivo de usuarios.' });
     }
     return;
@@ -369,4 +575,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { crearServidor, actualizarEstadoEnArchivo };
+module.exports = { crearServidor, actualizarEstadoEnArchivo, actualizarPasswordEnArchivo };
